@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Room Service · Lucania Palazzo Hotel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,300;0,400;0,700;0,900;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --gold:#c4a166; --gold-soft:#dfcdad; --gold-dim:#786746;
+  --charcoal:#171717; --cream:#fdfbf7; --offwhite:#f6f4f0; --muted:#787878;
+}
+*{box-sizing:border-box;}
+body{margin:0;font-family:'Lato',sans-serif;background:var(--cream);color:var(--charcoal);}
+.app{max-width:560px;margin:0 auto;min-height:100vh;background:var(--cream);position:relative;padding-bottom:90px;}
+
+/* ---- Intro screen ---- */
+#intro{position:fixed;inset:0;background:var(--charcoal);color:var(--offwhite);z-index:50;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;text-align:center;}
+#intro .kicker{letter-spacing:3px;font-size:12px;color:var(--gold);margin-bottom:18px;}
+#intro h1{font-weight:300;font-size:34px;margin:0 0 6px;}
+#intro .sub{color:var(--gold);font-size:13px;letter-spacing:2px;margin-bottom:22px;}
+#intro p.tag{color:#9a9a9a;font-size:13px;font-style:italic;margin-bottom:28px;max-width:340px;}
+#intro form{width:100%;max-width:320px;display:flex;flex-direction:column;gap:14px;}
+#intro input{width:100%;padding:13px 14px;border-radius:4px;border:1px solid var(--gold-dim);
+  background:#222;color:var(--offwhite);font-family:'Lato',sans-serif;font-size:15px;}
+#intro input::placeholder{color:#8a8a8a;}
+#intro button{margin-top:6px;background:var(--gold);color:var(--charcoal);border:none;border-radius:4px;
+  padding:14px;font-family:'Lato',sans-serif;font-weight:700;font-size:14px;letter-spacing:1px;cursor:pointer;}
+#intro button:disabled{opacity:.45;}
+#intro .err{color:#e29a9a;font-size:12px;display:none;}
+
+/* ---- Top bar ---- */
+header.top{position:sticky;top:0;z-index:20;background:var(--charcoal);color:var(--offwhite);
+  padding:14px 16px 12px;text-align:center;}
+header.top .kicker{letter-spacing:2.5px;font-size:9.5px;color:var(--gold);}
+header.top h1{font-weight:300;font-size:22px;margin:4px 0 2px;}
+header.top .guest{font-size:11.5px;color:var(--gold-soft);}
+header.top .guest button{background:none;border:none;color:var(--gold);text-decoration:underline;font-size:11px;
+  font-family:'Lato',sans-serif;cursor:pointer;padding:0;margin-left:6px;}
+
+.search-wrap{padding:10px 16px;background:var(--charcoal);}
+#search{width:100%;padding:9px 12px;border-radius:20px;border:1px solid var(--gold-dim);
+  background:#222;color:var(--offwhite);font-family:'Lato',sans-serif;font-size:13.5px;}
+#search::placeholder{color:#888;}
+
+.tabs{display:flex;gap:6px;padding:10px 16px 0;background:var(--charcoal);}
+.tab{flex:1;text-align:center;padding:9px 4px;border-radius:6px 6px 0 0;background:#262626;color:var(--muted);
+  font-size:11.5px;font-weight:700;letter-spacing:.5px;cursor:pointer;border:1px solid transparent;}
+.tab.active{background:var(--cream);color:var(--charcoal);}
+
+/* ---- Content ---- */
+main{padding:14px 16px 0;}
+.group{display:none;}
+.group.active{display:block;}
+.section{border-bottom:1px solid var(--gold-soft);margin-bottom:10px;}
+.section-head{display:flex;justify-content:space-between;align-items:center;padding:12px 2px;cursor:pointer;}
+.section-head h2{font-size:13px;letter-spacing:1px;color:var(--gold-dim);margin:0;font-weight:700;text-transform:uppercase;}
+.section-head .chevron{color:var(--gold);font-size:13px;transition:transform .15s;}
+.section.open .chevron{transform:rotate(180deg);}
+.section-intro{font-size:11.5px;color:var(--muted);font-style:italic;padding:0 2px 8px;}
+.section-items{display:none;padding-bottom:6px;}
+.section.open .section-items{display:block;}
+
+.item{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:9px 2px;border-top:1px solid #eee6d8;}
+.item:first-child{border-top:none;}
+.item-info{flex:1;}
+.item-name{font-weight:700;font-size:13.3px;color:var(--charcoal);}
+.item-desc{font-size:10.8px;color:var(--muted);font-style:italic;margin-top:2px;line-height:1.3;}
+.item-price{font-size:12px;color:var(--gold-dim);margin-top:2px;}
+.qty{display:flex;align-items:center;gap:8px;flex-shrink:0;}
+.qty button{width:26px;height:26px;border-radius:50%;border:1px solid var(--gold);background:none;color:var(--gold);
+  font-size:15px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.qty button:active{background:var(--gold);color:#fff;}
+.qty .n{min-width:16px;text-align:center;font-weight:700;font-size:13px;}
+
+.empty-msg{text-align:center;color:var(--muted);font-size:12.5px;padding:30px 10px;font-style:italic;}
+
+/* ---- Bottom cart bar ---- */
+#cartbar{position:fixed;bottom:0;left:0;right:0;background:var(--charcoal);color:var(--offwhite);
+  z-index:30;display:none;padding:10px 16px 14px;box-shadow:0 -4px 14px rgba(0,0,0,.25);}
+#cartbar.show{display:block;}
+.cartbar-inner{max-width:560px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.cartbar-total{font-size:13px;}
+.cartbar-total .big{color:var(--gold);font-weight:700;font-size:16px;}
+.cartbar-total .small{color:var(--muted);font-size:10.5px;}
+#openCart{background:var(--gold);color:var(--charcoal);border:none;border-radius:4px;padding:11px 18px;
+  font-family:'Lato',sans-serif;font-weight:700;font-size:12.5px;letter-spacing:.5px;cursor:pointer;white-space:nowrap;}
+
+/* ---- Modal ---- */
+#modalOverlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;display:none;align-items:flex-end;justify-content:center;}
+#modalOverlay.show{display:flex;}
+#modal{background:var(--cream);width:100%;max-width:560px;max-height:85vh;overflow-y:auto;border-radius:14px 14px 0 0;
+  padding:20px 18px 24px;}
+#modal h2{font-weight:300;font-size:21px;margin:0 0 4px;text-align:center;}
+#modal .sub{text-align:center;color:var(--gold-dim);font-size:11.5px;letter-spacing:1px;margin-bottom:16px;}
+.cart-row{display:flex;justify-content:space-between;font-size:12.8px;padding:6px 0;border-bottom:1px solid #eee6d8;}
+.cart-row .nm{flex:1;padding-right:8px;}
+.totals-box{margin-top:14px;padding-top:10px;border-top:1.5px solid var(--gold);}
+.totals-line{display:flex;justify-content:space-between;font-size:12.5px;padding:3px 0;color:var(--muted);}
+.totals-line.final{font-size:16px;font-weight:700;color:var(--charcoal);border-top:1px solid var(--gold-soft);
+  margin-top:4px;padding-top:8px;}
+.totals-line.final .v{color:var(--gold-dim);}
+#orderIdBox{text-align:center;font-size:11px;color:var(--muted);margin-top:10px;}
+#sendBtn{margin-top:16px;width:100%;background:#25D366;color:#fff;border:none;border-radius:6px;padding:14px;
+  font-family:'Lato',sans-serif;font-weight:700;font-size:14.5px;cursor:pointer;display:flex;align-items:center;
+  justify-content:center;gap:8px;}
+#closeModal{display:block;margin:10px auto 0;background:none;border:none;color:var(--muted);font-size:12.5px;
+  text-decoration:underline;cursor:pointer;font-family:'Lato',sans-serif;}
+.note-rs{text-align:center;font-size:10.5px;color:var(--gold-dim);font-style:italic;margin-top:10px;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div id="intro">
+    <div class="kicker">LUCANIA PALAZZO HOTEL</div>
+    <h1>Room Service</h1>
+    <div class="sub">CARTA UNIFICADA</div>
+    <p class="tag">Restaurante, Piano Bar y Carta de Vinos en un solo pedido, directo a su habitación.</p>
+    <form id="introForm">
+      <input id="roomInput" type="text" inputmode="numeric" placeholder="Número de habitación" required>
+      <input id="nameInput" type="text" placeholder="Nombre del huésped" required>
+      <div class="err" id="introErr">Completá ambos campos para continuar.</div>
+      <button type="submit">Ver la carta</button>
+    </form>
+  </div>
+
+  <header class="top">
+    <div class="kicker">LUCANIA PALAZZO HOTEL</div>
+    <h1>Room Service</h1>
+    <div class="guest" id="guestLine">Hab. — · —<button id="editGuest">editar</button></div>
+  </header>
+
+  <div class="search-wrap">
+    <input id="search" type="text" placeholder="Buscar un plato, trago o vino...">
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+
+  <main id="main"></main>
+
+  <div id="cartbar">
+    <div class="cartbar-inner">
+      <div class="cartbar-total">
+        <div class="small" id="cartCount">0 ítems</div>
+        <div class="big" id="cartTotal">$ 0</div>
+      </div>
+      <button id="openCart">Ver pedido</button>
+    </div>
+  </div>
+
+  <div id="modalOverlay">
+    <div id="modal">
+      <h2>Tu pedido</h2>
+      <div class="sub">LUCANIA PALAZZO HOTEL</div>
+      <div id="cartRows"></div>
+      <div class="totals-box">
+        <div class="totals-line"><span>Subtotal</span><span id="tSubtotal">$ 0</span></div>
+        <div class="totals-line"><span>Room Service (20%)</span><span id="tSurcharge">$ 0</span></div>
+        <div class="totals-line final"><span>Total</span><span class="v" id="tTotal">$ 0</span></div>
+      </div>
+      <div id="orderIdBox"></div>
+      <button id="sendBtn">Enviar pedido por WhatsApp</button>
+      <div class="note-rs">Se abrirá WhatsApp con tu pedido ya escrito — solo tenés que confirmar el envío.</div>
+      <button id="closeModal">Seguir agregando</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const WHATSAPP_NUMBER = "5492974787809";
+
+const CATALOG = [
+  { group: "Restaurante", sections: [
+    { title: "Principal", items: [
+      ["Medallón de lomo (350gr)", 38000, null],
+      ["Ojo de bife grille", 34000, null],
+      ["Pechuga grille", 20000, null],
+      ["Costeleta de ternera (350gr)", 36000, null],
+      ["Gnocchi clásicos", 20000, null],
+      ["Tallarines clásicos", 20000, null],
+      ["Sorrentinos de jamón y queso", 20000, null],
+      ["Nuggets de pollo granola", 20000, null],
+      ["Merluza apanada", 20000, null],
+      ["Milanesa napolitana", 27000, null],
+      ["Suprema especial", 22000, "Salsa, queso, panceta y verdeo."],
+      ["Wok", 25000, "Vegetales, pollo o ternera. Base de arroz."],
+      ["Risotto", 34000, "Vegetales, pollo o ternera."],
+      ["Tortilla de papas", 16000, "Papas, cherri, huevo."],
+      ["Picada de mariscos", 30000, "Langostinos apanados, rabas crocantes, pulpo confitado, mejillones en criolla, dip aderezo."],
+      ["Abadejo grille", 27000, null],
+      ["Ensalada", 27000, "Atún, pollo, ternera, langostinos o vegetales."],
+      ["Ensalada césar", 24000, null],
+    ]},
+    { title: "Guarnición y salsas", items: [
+      ["Puré de papas", 12000, null],
+      ["Puré de calabaza", 12000, null],
+      ["Vegetales grille", 12000, null],
+      ["Ensalada para armar", 12000, "Lechuga, rúcula, espinaca, zanahoria, tomate, huevo, remolacha, queso, cebolla."],
+      ["Fideos", 12000, null],
+      ["Papas fritas", 12000, null],
+      ["Salsa filetto", 12000, null],
+      ["Salsa bolognesa", 14000, null],
+      ["Salsa mixta", 12000, null],
+      ["Salsa de la nonna", 14000, null],
+      ["Salsa blanca", 12000, null],
+      ["Salsa parisienne", 17000, null],
+    ]},
+    { title: "Postres", items: [
+      ["Flan mixto", 12000, null],
+      ["Macedonia de frutas", 12000, null],
+      ["Helado (dos bochas)", 12000, null],
+      ["Fruta fileteada", 14000, null],
+      ["Queso y dulce", 12000, null],
+    ]},
+  ]},
+  { group: "Piano Bar", sections: [
+    { title: "Cafetería", items: [
+      ["Café espresso", 3400, null],
+      ["Café espresso jarrito", 3800, null],
+      ["Café doble / taza de café con leche", 4400, null],
+      ["Té solo o con leche", 3000, null],
+      ["Té con limón", 3400, null],
+      ["Bienestar", 6500, "Té negro, jengibre, miel, jugo de limón."],
+      ["Submarino", 6500, "Leche, barra de chocolate."],
+      ["Cappuccino", 7000, "Café, crema, salsa de chocolate, canela."],
+      ["Café Lucania", 7500, "Baileys, crema, café."],
+      ["Café irlandés", 7500, "Crema y whisky."],
+      ["Café tentación", 7500, "Espresso, caramelo, esencia de vainilla, canela, crema y chocolate rallado."],
+      ["Nuestro mocaccino", 7500, "Café, salsa de caramelo o chocolate, cacao, espuma de leche."],
+    ]},
+    { title: "Nuestras delicias", items: [
+      ["Medialuna (1 unidad)", 1600, null],
+      ["Tostadas (3 unidades)", 6000, "Pan blanco o integral con mermelada, queso o manteca."],
+      ["Medialuna con jamón y queso", 4500, null],
+      ["Budín", 5300, null],
+      ["Alfajor Lucania", 5000, null],
+      ["Tentaciones", 8200, "Una porción de tarta o torta."],
+    ]},
+    { title: "Desayuno & merienda", items: [
+      ["Desayuno buffet (por persona)", 28000, "Todos los días de 08:00 a 10:00 hs."],
+      ["Merienda Lucania (por persona)", 32000, "Infusión, 2 alfajores, 1 tostado de jamón y queso, 1 tentación, 1 budín y 1 bebida."],
+    ]},
+    { title: "Nuestros paninos", items: [
+      ["Pan tostado de jamón y queso", 10000, null],
+      ["Pan tostado primavera", 12000, null],
+      ["Pan tostado napolitano", 12000, "Jamón cocido, queso, tomate y orégano."],
+      ["Pan tostado crudo primavera", 14000, "Jamón crudo, queso, tomate y lechuga."],
+      ["Pan tostado de crudo y queso", 12000, null],
+    ]},
+    { title: "Paninos especiales", items: [
+      ["Sándwich de lomo", 30000, "Tomate, lechuga, jamón, queso y morrones asados. Con papas fritas."],
+      ["Sándwich de pollo", 22000, "Jamón crudo, queso, rúcula y tomate. Con papas fritas."],
+      ["Sándwich especial veggie", 20000, "Remolacha, rúcula, tomates frescos y queso pategrás."],
+    ]},
+    { title: "Bebidas sin alcohol", items: [
+      ["Agua mineral sin gas", 4000, null],
+      ["Agua mineral con gas", 4000, null],
+      ["Aguas saborizadas", 4600, null],
+      ["Gaseosas", 4600, null],
+    ]},
+    { title: "Jugos y limonadas", items: [
+      ["Jugo de naranja", 7500, null],
+      ["Limonada clásica de limón", 7500, null],
+      ["Limonada menta y jengibre", 7900, null],
+      ["Limonada golden", 8500, "Limón, soda, cúrcuma, jengibre y miel."],
+    ]},
+    { title: "Licuados y batidos", items: [
+      ["Licuado de banana o durazno", 8500, null],
+      ["Licuado multifruta", 8500, "Frutas secas de estación."],
+      ["Licuado banana split", 8500, "Banana, dulce de leche y leche."],
+      ["Licuado detox naranja", 8500, "Naranja, jengibre rallado y zanahoria."],
+      ["Licuado detox manzana", 8500, "Manzana, pepino y lima."],
+      ["Batido helado con chocolate", 8500, "Con salsa de chocolate y crema."],
+      ["Batido helado con café", 8500, "Con café, salsa de chocolate y crema."],
+    ]},
+    { title: "Cervezas", items: [
+      ["Corona (330cc)", 7000, null],
+      ["Heineken (330cc)", 7000, null],
+      ["Cerveza artesanal (330cc)", 9000, null],
+    ]},
+    { title: "Tragos", items: [
+      ["Gin tonic Beefeater", 11000, null],
+      ["Cynar julep", 12000, null],
+      ["Cuba libre", 12000, null],
+      ["Quilimbay", 13000, "Campari, jugo de pomelo, jugo de naranja y clara de huevo."],
+      ["14 de febrero", 13000, "Frutos rojos, Baileys, ron y chocolate."],
+      ["Supertónico", 13000, "Vermouth La Fuerza, gin y agua tónica."],
+      ["El Faro", 13000, "Vermouth La Fuerza Rosso, almíbar de frutos rojos y soda."],
+    ]},
+    { title: "Aperitivos", items: [
+      ["Fernet Branca", 9500, "Con Coca-Cola."],
+      ["Fernet Branca menta Riccera", 9000, null],
+      ["Gancia batido", 9500, null],
+      ["Negroni La Fuerza", 13000, "Gin, Campari y vermouth La Fuerza Rosso."],
+    ]},
+    { title: "Whiskies", items: [
+      ["J&B", 10000, null],
+      ["Johnnie Walker Red Label", 13000, null],
+      ["Chivas Regal (12 años)", 19000, null],
+      ["Johnnie Walker Black Label", 19000, null],
+    ]},
+    { title: "Combos", items: [
+      ["Picada express", 20000, "Salame, jamón, queso, maní y pan. Incluye una Corona o bebida sin alcohol."],
+      ["Picada completa", 32000, "Salame, jamón, queso, maní, papas, aceitunas y pan. Incluye dos bebidas sin alcohol o Corona."],
+      ["Picada selecta", 50000, "Salame, jamón, queso, maní, papas, aceitunas, jamón crudo y pan de elaboración propia, dip del día."],
+    ]},
+    { title: "Para picar", items: [
+      ["Salame", 5000, null],
+      ["Cazuela de papas copetín", 5000, null],
+      ["Cazuela de maní", 3000, null],
+      ["Jamón cocido", 5000, null],
+      ["Queso", 5000, null],
+      ["Aceitunas verdes", 5000, null],
+    ]},
+    { title: "Postres helados", items: [
+      ["Copa Don Pedro", 11000, "Helado de vainilla con whisky y nueces picadas."],
+    ]},
+  ]},
+  { group: "Vinos", sections: [
+    { title: "Malbec", items: [
+      ["Salentein Malbec", 30000, null],
+      ["Saurus Malbec", 35000, null],
+      ["Saint Felicien Malbec", 30000, null],
+      ["Angélica Zapata Malbec", 110000, null],
+    ]},
+    { title: "Cabernet Sauvignon", items: [
+      ["Trumpeter Cabernet Sauvignon", 22000, null],
+    ]},
+    { title: "Pinot Noir", items: [
+      ["Correntoso Reserva Pinot Noir", 36000, null],
+      ["Rugientes 45 Pinot Noir", 70000, null],
+      ["Otronia Pinot Noir", 140000, null],
+    ]},
+    { title: "Blends", items: [
+      ["Nicasia Red Blend", 28000, null],
+      ["Alma Negra Blend", 45000, null],
+    ]},
+    { title: "Chardonnay", items: [
+      ["Trumpeter Chardonnay", 22000, null],
+      ["Correntoso Chardonnay", 25000, null],
+      ["Catena Chardonnay", 32000, null],
+    ]},
+    { title: "Sauvignon Blanc", items: [
+      ["Las Perdices Sauvignon Blanc", 25000, null],
+      ["Saint Felicien Sauvignon Blanc", 28000, null],
+    ]},
+    { title: "Espumantes", items: [
+      ["Santa Julia Cuvée Extra Brut", 23000, null],
+      ["Las Perdices Champenoise Brut Nature", 32000, null],
+      ["Alma Negra Brut Nature", 56000, null],
+    ]},
+    { title: "Vinos dulces", items: [
+      ["Santa Julia Chenin Dulce", 22000, null],
+      ["Las Perdices Viognier Tardío", 33000, null],
+      ["Saint Felicien Semillón Doux", 58000, null],
+    ]},
+  ]},
+];
+
+// ---- State ----
+let guest = { room: "", name: "" };
+const cart = {}; // id -> {name, price, qty, group}
+
+function fmt(n){ return "$ " + n.toLocaleString('es-AR'); }
+function idFor(g,s,i){ return g+"|"+s+"|"+i; }
+
+// ---- Build UI ----
+const tabsEl = document.getElementById('tabs');
+const mainEl = document.getElementById('main');
+
+CATALOG.forEach((grp, gi) => {
+  const tab = document.createElement('div');
+  tab.className = 'tab' + (gi===0?' active':'');
+  tab.textContent = grp.group;
+  tab.dataset.idx = gi;
+  tab.addEventListener('click', () => setActiveGroup(gi));
+  tabsEl.appendChild(tab);
+
+  const groupDiv = document.createElement('div');
+  groupDiv.className = 'group' + (gi===0?' active':'');
+  groupDiv.dataset.idx = gi;
+
+  grp.sections.forEach((sec, si) => {
+    const secDiv = document.createElement('div');
+    secDiv.className = 'section';
+    secDiv.dataset.title = (sec.title + ' ' + sec.items.map(it=>it[0]).join(' ')).toLowerCase();
+
+    const head = document.createElement('div');
+    head.className = 'section-head';
+    head.innerHTML = '<h2>'+sec.title+'</h2><span class="chevron">▾</span>';
+    head.addEventListener('click', () => secDiv.classList.toggle('open'));
+    secDiv.appendChild(head);
+
+    const itemsDiv = document.createElement('div');
+    itemsDiv.className = 'section-items';
+
+    sec.items.forEach((it, ii) => {
+      const [name, price, desc] = it;
+      const id = idFor(grp.group, sec.title, ii);
+      const row = document.createElement('div');
+      row.className = 'item';
+      row.innerHTML = `
+        <div class="item-info">
+          <div class="item-name">${name}</div>
+          ${desc ? `<div class="item-desc">${desc}</div>` : ''}
+          <div class="item-price">${fmt(price)}</div>
+        </div>
+        <div class="qty">
+          <button class="dec">−</button>
+          <span class="n" id="n-${id}">0</span>
+          <button class="inc">+</button>
+        </div>`;
+      row.querySelector('.inc').addEventListener('click', () => changeQty(id, name, price, grp.group, sec.title, 1));
+      row.querySelector('.dec').addEventListener('click', () => changeQty(id, name, price, grp.group, sec.title, -1));
+      itemsDiv.appendChild(row);
+    });
+
+    secDiv.appendChild(itemsDiv);
+    groupDiv.appendChild(secDiv);
+  });
+
+  mainEl.appendChild(groupDiv);
+});
+
+function setActiveGroup(idx){
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', +t.dataset.idx === idx));
+  document.querySelectorAll('.group').forEach(g => g.classList.toggle('active', +g.dataset.idx === idx));
+}
+
+function changeQty(id, name, price, group, section, delta){
+  if(!cart[id]) cart[id] = {name, price, qty:0, group, section};
+  cart[id].qty = Math.max(0, cart[id].qty + delta);
+  document.getElementById('n-'+id).textContent = cart[id].qty;
+  if(cart[id].qty === 0) delete cart[id];
+  updateCartBar();
+}
+
+function cartTotals(){
+  let subtotal = 0;
+  Object.values(cart).forEach(c => subtotal += c.price * c.qty);
+  const surcharge = Math.round(subtotal * 0.2);
+  return { subtotal, surcharge, total: subtotal + surcharge };
+}
+
+function updateCartBar(){
+  const items = Object.values(cart);
+  const count = items.reduce((a,c)=>a+c.qty,0);
+  const { total } = cartTotals();
+  const bar = document.getElementById('cartbar');
+  if(count > 0){
+    bar.classList.add('show');
+    document.getElementById('cartCount').textContent = count + (count===1?' ítem':' ítems');
+    document.getElementById('cartTotal').textContent = fmt(total);
+  } else {
+    bar.classList.remove('show');
+  }
+}
+
+// ---- Search ----
+document.getElementById('search').addEventListener('input', (e) => {
+  const q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll('.section').forEach(sec => {
+    const match = !q || sec.dataset.title.includes(q);
+    sec.style.display = match ? '' : 'none';
+    if(q && match) sec.classList.add('open');
+  });
+});
+
+// ---- Intro / guest identification ----
+document.getElementById('introForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const room = document.getElementById('roomInput').value.trim();
+  const name = document.getElementById('nameInput').value.trim();
+  if(!room || !name){
+    document.getElementById('introErr').style.display = 'block';
+    return;
+  }
+  guest = { room, name };
+  document.getElementById('guestLine').innerHTML = `Hab. ${room} · ${name} <button id="editGuest">editar</button>`;
+  document.getElementById('editGuest').addEventListener('click', () => {
+    document.getElementById('intro').style.display = 'flex';
+  });
+  document.getElementById('intro').style.display = 'none';
+});
+
+// ---- Cart modal ----
+function genOrderId(){
+  const d = new Date();
+  const p = n => String(n).padStart(2,'0');
+  return `LP${guest.room}-${String(d.getFullYear()).slice(2)}${p(d.getMonth()+1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}`;
+}
+
+document.getElementById('openCart').addEventListener('click', () => {
+  const rowsEl = document.getElementById('cartRows');
+  rowsEl.innerHTML = '';
+  Object.values(cart).forEach(c => {
+    const row = document.createElement('div');
+    row.className = 'cart-row';
+    row.innerHTML = `<span class="nm">${c.name} x${c.qty}</span><span>${fmt(c.price*c.qty)}</span>`;
+    rowsEl.appendChild(row);
+  });
+  const { subtotal, surcharge, total } = cartTotals();
+  document.getElementById('tSubtotal').textContent = fmt(subtotal);
+  document.getElementById('tSurcharge').textContent = fmt(surcharge);
+  document.getElementById('tTotal').textContent = fmt(total);
+  document.getElementById('orderIdBox').textContent = 'Pedido: ' + genOrderId();
+  document.getElementById('modalOverlay').classList.add('show');
+});
+
+document.getElementById('closeModal').addEventListener('click', () => {
+  document.getElementById('modalOverlay').classList.remove('show');
+});
+
+document.getElementById('sendBtn').addEventListener('click', () => {
+  const orderId = genOrderId();
+  const { subtotal, surcharge, total } = cartTotals();
+  const byGroup = {};
+  Object.values(cart).forEach(c => {
+    byGroup[c.group] = byGroup[c.group] || [];
+    byGroup[c.group].push(c);
+  });
+
+  let msg = `🛎️ *Pedido Room Service - Lucania Palazzo*\n`;
+  msg += `Pedido: ${orderId}\n`;
+  msg += `Habitación: ${guest.room}\n`;
+  msg += `Huésped: ${guest.name}\n\n`;
+
+  Object.keys(byGroup).forEach(group => {
+    msg += `*${group}*\n`;
+    byGroup[group].forEach(c => {
+      msg += `- ${c.name} x${c.qty} — ${fmt(c.price*c.qty)}\n`;
+    });
+    msg += `\n`;
+  });
+
+  msg += `Subtotal: ${fmt(subtotal)}\n`;
+  msg += `Room Service (20%): ${fmt(surcharge)}\n`;
+  msg += `*Total: ${fmt(total)}*\n\n`;
+  msg += `Por favor confirmar disponibilidad y tiempo estimado. ¡Gracias!`;
+
+  const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+  window.open(url, '_blank');
+});
+</script>
+</body>
+</html>
